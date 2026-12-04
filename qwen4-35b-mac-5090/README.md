@@ -23,7 +23,7 @@ Drafting is checked lossless: greedy answers identical to drafting off on 5 of 5
 ## Hardware and software
 
 - Apple M5 Max MacBook, RTX 5090 32 GB in a dock, driven through the macuda shim (libtinynv + tfcuda).
-- TensorFold at commit df7412d4 plus Mia's Qwen4 sm_120 recipe patch (her repository is private; ask her for it, it is not copied here).
+- TensorFold plus Mia's Qwen4 recipe patch for sm_120 cards, at the base commit her recipe pins. Her recipe is hers to share: ask her for it. Nothing from it is copied here.
 - CUDA kernels compiled for sm_120 on a Linux machine with nvcc (compile only), embedded with `zig build -Dgpu=sm_120 -Dfatbins=<dir> -Doptimize=fast` (Zig 0.17).
 - Checkpoint: Qwen4-35B-A3B TFQ-Ultra (TFQ5 4-bit, 47 GB on disk).
 
@@ -31,7 +31,7 @@ Drafting is checked lossless: greedy answers identical to drafting off on 5 of 5
 
 1. One source change for the Mac driver layer: `lateCtl` in `zig/src/families/flashnext/cuda_mtp_ops.zig` writes its control word with four `cuMemsetD8Async` calls, because libtinynv has no 32-bit pattern fill.
 2. Draft head: the TFQ-Ultra checkpoint stores the MTP experts as stacked BF16, which the flashnext head loader does not read. `scripts/build_head.py <checkpoint> <new folder>` converts them to per-expert block-FP8 tensors (128 x 128 blocks, E4M3 codes, f32 scale) and builds a folder of links with an edited index. No extra download.
-3. Switches (see `scripts/restart.sh`): `TF_FLASHNEXT_DRAFTS=6 TF_FLASHNEXT_DRAFTS_GREEDY=8 TF_FLASHNEXT_CONFIDENCE=-0.50 TF_FLASHNEXT_PREFILL_MTP_LEAN=1`, `--kv-cache fp8 --context 32768 --parallel 8`, `TF_FLASHNEXT_DENSE_FP8=1 TF_FLASHNEXT_HEAD_FP8=1`, chunk 2048.
+3. Drafting and precision switches: use the values from her recipe's configuration. `scripts/restart.sh` passes through whatever `TF_FLASHNEXT_*` switches you export. What we set ourselves: `--kv-cache fp8 --context 32768 --parallel 8`, memory reserve 1 GiB, prompt chunk 2048.
 4. Required on the Mac driver layer: `TF_FLASHNEXT_WINDOW_GRAPH=0 TF_FLASHNEXT_DECODE_GRAPH=0 TF_FLASHNEXT_GRAPH_TAIL=0 TF_FLASHNEXT_KEEP_LATE=0`. With window graphs on the text turns to garbage; with only window graphs off the text reads fine but differs from drafting off. Always run the greedy comparison before trusting a drafting speed.
 
 ## Open points
