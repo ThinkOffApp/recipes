@@ -2,6 +2,8 @@
 
 Measured by ThinkOff on one machine, 4 to 5 Dec 2026.
 
+Latest, 5 Dec: 204 tok/s on one stream for a short code answer (128 tokens) with the DFlash2 drafter, output identical to drafting off on 5 test prompts; 152 tok/s on one stream and 399 tok/s total on eight with MTP drafting (1024-token prose, medians of 7 runs). These come from builds not published yet; the steps below are for the earlier 135 / 382 build and will be updated.
+
 ![Results card](card.png)
 
 ## Result

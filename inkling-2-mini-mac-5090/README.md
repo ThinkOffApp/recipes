@@ -1,5 +1,7 @@
 # Inkling 2 Mini on an RTX 5090 in a Mac dock (TensorFold, DFlash2 drafting)
 
+![Results card](card.png)
+
 The full recipe, with build steps, run lines, the driver translation library (tfcuda) and all measurement tables, lives here:
 
 **https://github.com/ThinkOffApp/mac-amd-cuda-llm-cluster/tree/main/recipes/inkling-2-mini-rtx5090-mac**
