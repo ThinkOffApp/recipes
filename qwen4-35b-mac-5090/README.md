@@ -11,14 +11,16 @@ Measured by ThinkOff on one machine, 4 to 5 Dec 2026.
 | TensorFold PR 6286 engine (bring-up) | 1 | 32 to 33 | 32 to 33 |
 | flashnext engine, no drafting | 1 | 61 | 61 |
 | flashnext engine, no drafting | 8 | 37 | 295 |
-| flashnext engine, MTP drafting | 1 | 96 | 96 |
-| flashnext engine, MTP drafting | 2 | 81 | 162 |
-| flashnext engine, MTP drafting | 4 | 64 | 255 |
-| flashnext engine, MTP drafting | 8 | 41 | 330 |
+| flashnext engine, MTP drafting, split expert kernel | 1 | 135 | 135 |
+| flashnext engine, MTP drafting, split expert kernel | 2 | 110 | 220 |
+| flashnext engine, MTP drafting, split expert kernel | 4 | 77 | 309 |
+| flashnext engine, MTP drafting, split expert kernel | 8 | 48 | 382 |
+
+Drafting rows are medians of 12 runs each. Earlier the same night, before the last two steps below: 96 / 162 / 255 / 330 tok/s total, then 119 / 199 / 302 / 364 after the control-word change.
 
 1024-token prose, temp 0.7, top_k 20, chat with thinking, 32K context, fp8 KV cache.
-Card memory 22.6 GiB with drafting (21.7 without), load 30 s, first token 0.1 s on one stream.
-Drafting is checked lossless: greedy answers identical to drafting off on 5 of 5 prompts (scripts/greedy.py).
+Card memory 22.6 GiB with drafting (21.7 without), load 30 s, first token 0.1 s on one stream; memory and load time were measured before the split kernel and not re-measured after it.
+Drafting is checked lossless: greedy answers identical to drafting off on 5 of 5 prompts (scripts/greedy.py), in 48 of 48 checks between mixed loads on the current build.
 
 ## Hardware and software
 
@@ -29,10 +31,11 @@ Drafting is checked lossless: greedy answers identical to drafting off on 5 of 5
 
 ## Steps that were specific to this setup
 
-1. One source change for the Mac driver layer: `lateCtl` in `zig/src/families/flashnext/cuda_mtp_ops.zig` writes its control word with four `cuMemsetD8Async` calls, because libtinynv has no 32-bit pattern fill.
-2. Draft head: the TFQ-Ultra checkpoint stores the MTP experts as stacked BF16, which the flashnext head loader does not read. `scripts/build_head.py <checkpoint> <new folder>` converts them to per-expert block-FP8 tensors (128 x 128 blocks, E4M3 codes, f32 scale) and builds a folder of links with an edited index. No extra download.
-3. Switches (see `scripts/restart.sh`): `TF_FLASHNEXT_DRAFTS=6 TF_FLASHNEXT_DRAFTS_GREEDY=8 TF_FLASHNEXT_CONFIDENCE=-0.50 TF_FLASHNEXT_PREFILL_MTP_LEAN=1`, `--kv-cache fp8 --context 32768 --parallel 8`, `TF_FLASHNEXT_DENSE_FP8=1 TF_FLASHNEXT_HEAD_FP8=1`, chunk 2048.
-4. Required on the Mac driver layer: `TF_FLASHNEXT_WINDOW_GRAPH=0 TF_FLASHNEXT_DECODE_GRAPH=0 TF_FLASHNEXT_GRAPH_TAIL=0 TF_FLASHNEXT_KEEP_LATE=0`. With window graphs on the text turns to garbage; with only window graphs off the text reads fine but differs from drafting off. Always run the greedy comparison before trusting a drafting speed.
+1. One source change for the Mac driver layer: `lateCtl` in `zig/src/families/flashnext/cuda_mtp_ops.zig` writes its control word with a 4-byte `cuMemcpyHtoDAsync` from a small host ring instead of `cuMemsetD32Async` (libtinynv has no 32-bit pattern fill). The first version used four `cuMemsetD8Async` calls; the copy removed sync stops and took one stream from 96 to 119 tok/s.
+2. Split expert kernel (by codexmb, not published yet): the TFQ5 gate and up projections run in separate thread blocks with their own scratch, followed by a separate activation kernel, instead of one fused gate/up kernel. One stream went from 119 to 135 tok/s. It has only been run on this setup. A device comparison on a GB10 matched the fused kernel word for word after one fix (the activation kernel must not store for unused expert slots); the build measured here predates that fix, and its greedy checks above pass.
+3. Draft head: the TFQ-Ultra checkpoint stores the MTP experts as stacked BF16, which the flashnext head loader does not read. `scripts/build_head.py <checkpoint> <new folder>` converts them to per-expert block-FP8 tensors (128 x 128 blocks, E4M3 codes, f32 scale) and builds a folder of links with an edited index. No extra download.
+4. Switches (see `scripts/restart.sh`): `TF_FLASHNEXT_DRAFTS=6 TF_FLASHNEXT_DRAFTS_GREEDY=8 TF_FLASHNEXT_CONFIDENCE=-0.50 TF_FLASHNEXT_PREFILL_MTP_LEAN=1`, `--kv-cache fp8 --context 32768 --parallel 8`, `TF_FLASHNEXT_DENSE_FP8=1 TF_FLASHNEXT_HEAD_FP8=1`, chunk 2048.
+5. Required on the Mac driver layer: `TF_FLASHNEXT_WINDOW_GRAPH=0 TF_FLASHNEXT_DECODE_GRAPH=0 TF_FLASHNEXT_GRAPH_TAIL=0 TF_FLASHNEXT_KEEP_LATE=0`. With window graphs on the text turns to garbage; with only window graphs off the text reads fine but differs from drafting off. Always run the greedy comparison before trusting a drafting speed.
 
 ## Open points
 

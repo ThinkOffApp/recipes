@@ -1,10 +1,10 @@
 {
   "title": "Qwen4-35B-A3B on RTX 5090",
   "title_accent": "RTX 5090",
-  "subtitle": "Mac dock \u00b7 TensorFold \u00b7 tokens per second",
-  "hardware_tag": "RTX 5090 32 GB \u00b7 Mac Dock \u00b7 TensorFold",
-  "band_note": "tokens per second \u00b7 1024-token prose \u00b7 temp 0.7 \u00b7 top_k 20 \u00b7 chat with thinking \u00b7 TTFT = slowest stream",
-  "footnote": "Measured 4 to 5 Dec 2026 on an RTX 5090 (32 GB) in a Mac dock. Fast rows: TensorFold flashnext engine built from Mia's Qwen4 recipe, TFQ5 4-bit checkpoint with a block-FP8 draft head, 32K context, fp8 KV cache, 1024-token prose, temp 0.7, top_k 20, chat with thinking. Per stream = total divided by streams. Drafting checked lossless: greedy answers identical to drafting off on 5 of 5 prompts. CUDA graphs off (Mac driver layer). Baseline: TensorFold PR 6286 engine, same checkpoint, 64K context.",
+  "subtitle": "Mac dock · TensorFold · tokens per second",
+  "hardware_tag": "RTX 5090 32 GB · Mac Dock · TensorFold",
+  "band_note": "tokens per second · 1024-token prose · temp 0.7 · top_k 20 · chat with thinking · TTFT = slowest stream",
+  "footnote": "Measured 4 to 5 Dec 2026 on an RTX 5090 (32 GB) in a Mac dock. Fast rows: TensorFold flashnext engine built from Mia's Qwen4 recipe plus a split expert kernel, TFQ5 4-bit checkpoint with a block-FP8 draft head, 32K context, fp8 KV cache, 1024-token prose, temp 0.7, top_k 20, chat with thinking. Per stream = total divided by streams. Drafting rows are medians of 12 runs each. Drafting checked lossless: greedy answers identical to drafting off on 5 of 5 prompts in 48 of 48 checks between loads. CUDA graphs off (Mac driver layer). Baseline: TensorFold PR 6286 engine, same checkpoint, 64K context.",
   "footer_left": "RTX 5090 (32 GB) in Mac dock",
   "footer_right": "thinkoff.io",
   "rows": [
@@ -47,8 +47,8 @@
       "checkpoint": "TFQ5",
       "context": "32K",
       "streams": 1,
-      "tok_s_per_stream": "96",
-      "aggregate_tok_s": "96",
+      "tok_s_per_stream": "135",
+      "aggregate_tok_s": "135",
       "time_to_first_token": "0.1 s",
       "load_time": "30 s",
       "card_memory": "22.6 GiB"
@@ -62,8 +62,8 @@
       "checkpoint": "TFQ5",
       "context": "32K",
       "streams": 2,
-      "tok_s_per_stream": "81",
-      "aggregate_tok_s": "162",
+      "tok_s_per_stream": "110",
+      "aggregate_tok_s": "220",
       "time_to_first_token": "0.3 s",
       "load_time": "30 s",
       "card_memory": "22.6 GiB"
@@ -77,8 +77,8 @@
       "checkpoint": "TFQ5",
       "context": "32K",
       "streams": 4,
-      "tok_s_per_stream": "64",
-      "aggregate_tok_s": "255",
+      "tok_s_per_stream": "77",
+      "aggregate_tok_s": "309",
       "time_to_first_token": "0.5 s",
       "load_time": "30 s",
       "card_memory": "22.6 GiB"
@@ -92,8 +92,8 @@
       "checkpoint": "TFQ5",
       "context": "32K",
       "streams": 8,
-      "tok_s_per_stream": "41",
-      "aggregate_tok_s": "330",
+      "tok_s_per_stream": "48",
+      "aggregate_tok_s": "382",
       "time_to_first_token": "1.0 s",
       "load_time": "30 s",
       "card_memory": "22.6 GiB"
