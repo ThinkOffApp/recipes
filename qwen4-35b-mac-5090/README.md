@@ -1,8 +1,10 @@
 # Qwen4-35B-A3B on an RTX 5090 in a Mac dock (TensorFold, MTP drafting)
 
-Measured by ThinkOff on one machine, 4 to 5 Dec 2026.
+Measured by ThinkOff on one machine, 4 to 6 Dec 2026.
 
-Latest, 5 Dec: 204 tok/s on one stream for a short code answer (128 tokens) with the DFlash2 drafter, output identical to drafting off on 5 test prompts; 152 tok/s on one stream and 399 tok/s total on eight with MTP drafting (1024-token prose, medians of 7 runs). These come from builds not published yet; the steps below are for the earlier 135 / 382 build and will be updated.
+Latest, 6 Dec: with RadixArk's NVFP4 checkpoint and MTP drafting, 170 tok/s on one stream and 503 tok/s total on eight (1024-token prose, medians of 5 runs: 162 to 173 and 498 to 511). The same build on the TFQ-Ultra checkpoint measured 147 and 398 to 402 right after, so NVFP4 is about 15% faster on one stream and 25% faster on eight. Greedy output with drafting is token-identical to drafting off on 5 of 5 prompts. See [NVFP4 checkpoint](#nvfp4-checkpoint) below.
+
+5 Dec: 204 tok/s on one stream for a short code answer (128 tokens) with the DFlash2 drafter, output identical to drafting off on 5 test prompts; 152 tok/s on one stream and 399 tok/s total on eight with MTP drafting (1024-token prose, medians of 7 runs). These come from builds not published yet; the steps below are for the earlier 135 / 382 build and will be updated.
 
 ![Results card](card.png)
 
@@ -24,12 +26,32 @@ Drafting rows are medians of 12 runs each. Earlier the same night, before the la
 Card memory 22.6 GiB with drafting (21.7 without), load 30 s, first token 0.1 s on one stream; memory and load time were measured before the split kernel and not re-measured after it.
 Drafting is checked lossless: greedy answers identical to drafting off on 5 of 5 prompts (scripts/greedy.py), in 48 of 48 checks between mixed loads on the current build.
 
+## NVFP4 checkpoint
+
+Checkpoint: RadixArk Qwen4-35B-A3B-NVFP4 (ModelOpt NVFP4), served by the same TensorFold build and switches as above. Measured 6 Dec 2026, 1024-token prose, same settings as the table above.
+
+| Setup | Streams | tok/s total | Runs |
+|---|---|---|---|
+| NVFP4 + MTP drafting | 1 | 170 (162 to 173) | median of 5 |
+| NVFP4 + MTP drafting | 8 | 503 (498 to 511) | median of 5 |
+| TFQ-Ultra + MTP drafting, same build, same session | 1 | 147 | 2 |
+| TFQ-Ultra + MTP drafting, same build, same session | 8 | 398 to 402 | 2 |
+| NVFP4, no drafting | 1 / 8 | 84.5 / 359 | 1 |
+| TFQ-Ultra, no drafting | 1 / 8 | 76.5 / 313 | 1 |
+
+Two things were needed to load it:
+
+1. The checkpoint's `tokenizer.json` lives in `tokenizer-compat/`; link it into the model folder.
+2. Its MTP draft experts are stored fused in BF16, which the flashnext head loader does not read. The pack borrows the FP8 draft head built for TFQ-Ultra (step 3 below): a folder of links to the NVFP4 files with an edited `model.safetensors.index.json` that drops NVFP4's `mtp.*` entries and maps the 1565 `mtp.*` tensors to the TFQ-Ultra FP8 head files. Same base model, no extra download. Teaching the loader the fused layout is open.
+
+Checks: greedy answers with drafting are token-identical to drafting off on 5 of 5 prompts (scripts/greedy.py, token ids compared), and all five answers are correct. NVFP4 and TFQ-Ultra are different quantizations, so their text differs from each other. Card memory for NVFP4 was not measured.
+
 ## Hardware and software
 
 - Apple M5 Max MacBook, RTX 5090 32 GB in a dock, driven through the macuda shim (libtinynv + tfcuda).
 - TensorFold at commit df7412d4 plus Mia's Qwen4 sm_120 recipe patch (her repository is private; ask her for it, it is not copied here).
 - CUDA kernels compiled for sm_120 on a Linux machine with nvcc (compile only), embedded with `zig build -Dgpu=sm_120 -Dfatbins=<dir> -Doptimize=fast` (Zig 0.17).
-- Checkpoint: Qwen4-35B-A3B TFQ-Ultra (TFQ5 4-bit, 47 GB on disk).
+- Checkpoints: Qwen4-35B-A3B TFQ-Ultra (TFQ5 4-bit, 47 GB on disk) and RadixArk Qwen4-35B-A3B-NVFP4 (see above).
 
 ## Steps that were specific to this setup
 
@@ -45,4 +67,4 @@ Drafting is checked lossless: greedy answers identical to drafting off on 5 of 5
 - 64K context and vision are not measured here.
 - For comparison, Mia reports 203 tok/s single stream on an RTX PRO 6000 with the FP8 weights (38 GiB, does not fit 32 GB).
 
-Credit: Mia (MiaAI-Lab) for the Qwen4 TensorFold recipe; TensorFold and macuda authors.
+Credit: Mia (MiaAI-Lab) for the Qwen4 TensorFold recipe; RadixArk for the NVFP4 checkpoint; TensorFold and macuda authors.
