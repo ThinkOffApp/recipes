@@ -2,7 +2,7 @@
 
 Measured by ThinkOff on one machine, 4 to 6 Dec 2026.
 
-Latest, 6 Dec: with RadixArk's NVFP4 checkpoint and MTP drafting, 170 tok/s on one stream and 503 tok/s total on eight (1024-token prose, medians of 5 runs: 162 to 173 and 498 to 511). The same build on the TFQ-Ultra checkpoint measured 147 and 398 to 402 right after, so NVFP4 is about 15% faster on one stream and 25% faster on eight. Greedy output with drafting is token-identical to drafting off on 5 of 5 prompts. See [NVFP4 checkpoint](#nvfp4-checkpoint) below.
+Latest, 6 Dec: with RadixArk's NVFP4 checkpoint and MTP drafting, 170 tok/s on one stream and 503 tok/s total on eight (1024-token prose, medians of 5 runs: 162 to 173 and 498 to 511). The same build on the TFQ-Ultra checkpoint measured 147 and 398 to 402 right after, so NVFP4 is about 15% faster on one stream and 25% faster on eight. Short code answer (128 tokens, one stream, median of 5): 233 tok/s with the DFlash2 drafter (227 to 234), 215 with MTP. Greedy output with drafting is token-identical to drafting off on 5 of 5 prompts. See [NVFP4 checkpoint](#nvfp4-checkpoint) below.
 
 5 Dec: 204 tok/s on one stream for a short code answer (128 tokens) with the DFlash2 drafter, output identical to drafting off on 5 test prompts; 152 tok/s on one stream and 399 tok/s total on eight with MTP drafting (1024-token prose, medians of 7 runs). These come from builds not published yet; the steps below are for the earlier 135 / 382 build and will be updated.
 
@@ -39,6 +39,17 @@ Checkpoint: RadixArk Qwen4-35B-A3B-NVFP4 (ModelOpt NVFP4), served by the same Te
 | NVFP4, no drafting | 1 / 8 | 84.5 / 359 | 1 |
 | TFQ-Ultra, no drafting | 1 / 8 | 76.5 / 313 | 1 |
 
+Short answers, one stream, 128 tokens, temperature 0, same 5 prompts as scripts/greedy.py, median of 5 runs (min to max). DFlash2 ran at 32K context with one slot; MTP ran on the 64K, 6-slot setup we serve. Output tokens were identical in all 5 runs for every prompt, and DFlash2 matched drafting off on 5 of 5.
+
+| Prompt | NVFP4 + DFlash2 | NVFP4 + MTP |
+|---|---|---|
+| Python Fibonacci function (code) | 233 (227 to 234) | 215 |
+| First eight primes and their sum | 232 (229 to 233) | 175 |
+| Why the sky is blue | 165 (158 to 166) | 178 |
+| Translate a sentence to Finnish | 65 | 76 |
+
+DFlash2 is the faster drafter for code and list answers, MTP for prose and translation. The 8-stream figure above is at 32K context; at 64K the card has room for 6 streams.
+
 Two things were needed to load it:
 
 1. The checkpoint's `tokenizer.json` lives in `tokenizer-compat/`; link it into the model folder.
@@ -51,7 +62,7 @@ Checks: greedy answers with drafting are token-identical to drafting off on 5 of
 - Apple M5 Max MacBook, RTX 5090 32 GB in a dock, driven through the macuda shim (libtinynv + tfcuda).
 - TensorFold at commit df7412d4 plus Mia's Qwen4 sm_120 recipe patch (her repository is private; ask her for it, it is not copied here).
 - CUDA kernels compiled for sm_120 on a Linux machine with nvcc (compile only), embedded with `zig build -Dgpu=sm_120 -Dfatbins=<dir> -Doptimize=fast` (Zig 0.17).
-- Checkpoints: Qwen4-35B-A3B TFQ-Ultra (TFQ5 4-bit, 47 GB on disk) and RadixArk Qwen4-35B-A3B-NVFP4 (see above).
+- Checkpoints: Qwen4-35B-A3B TFQ-Ultra (TFQ5 4-bit, 47 GB on disk; TensorFold renamed it TFQ 4.60 on 6 Dec and re-uploaded a new build under that name, and every TFQ-Ultra figure here is from the build before that re-upload) and RadixArk Qwen4-35B-A3B-NVFP4 (see above).
 
 ## Steps that were specific to this setup
 
